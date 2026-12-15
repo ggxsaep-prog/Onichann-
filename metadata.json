@@ -1,0 +1,6 @@
+{
+  "name": "Onichann",
+  "description": "Onichann — Gerçek anime arşivi, bölüm takipçisi ve Android APK / Google Play Store uyumlu PWA izleme platformu.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

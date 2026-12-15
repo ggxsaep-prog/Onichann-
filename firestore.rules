@@ -1,0 +1,187 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Hardened Global Helpers
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'displayName', 'preferredLanguage', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'displayName', 'photoURL', 'preferredLanguage', 'updatedAt']) &&
+        data.uid is string &&
+        isValidId(data.uid) &&
+        data.uid == userId &&
+        data.uid == request.auth.uid &&
+        data.displayName is string &&
+        data.displayName.size() >= 1 &&
+        data.displayName.size() <= 80 &&
+        (!('photoURL' in data) || (data.photoURL is string && data.photoURL.size() <= 500)) &&
+        data.preferredLanguage in ['tr', 'en'] &&
+        data.updatedAt == request.time;
+    }
+
+    function isValidWatchlistItem(data, userId, animeId) {
+      return data.keys().hasAll([
+          'userId', 'animeId', 'title', 'coverImage', 'genre', 'totalEpisodes', 'status', 'addedAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'userId', 'animeId', 'title', 'coverImage', 'genre', 'totalEpisodes', 'status', 'addedAt', 'updatedAt'
+        ]) &&
+        data.userId is string &&
+        isValidId(data.userId) &&
+        data.userId == userId &&
+        data.userId == request.auth.uid &&
+        data.animeId is string &&
+        isValidId(data.animeId) &&
+        data.animeId == animeId &&
+        data.title is string &&
+        data.title.size() >= 1 &&
+        data.title.size() <= 200 &&
+        data.coverImage is string &&
+        data.coverImage.size() >= 1 &&
+        data.coverImage.size() <= 500 &&
+        data.genre is string &&
+        data.genre.size() >= 1 &&
+        data.genre.size() <= 60 &&
+        data.totalEpisodes is number &&
+        data.totalEpisodes >= 1 &&
+        data.totalEpisodes <= 5000 &&
+        data.status in ['watching', 'planned', 'completed'] &&
+        data.addedAt is timestamp &&
+        data.updatedAt == request.time;
+    }
+
+    function isValidWatchHistoryItem(data, userId, animeId) {
+      return data.keys().hasAll([
+          'userId', 'animeId', 'title', 'coverImage', 'episodeNumber', 'episodeTitle', 'progressSeconds', 'durationSeconds', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'userId', 'animeId', 'title', 'coverImage', 'episodeNumber', 'episodeTitle', 'progressSeconds', 'durationSeconds', 'updatedAt'
+        ]) &&
+        data.userId is string &&
+        isValidId(data.userId) &&
+        data.userId == userId &&
+        data.userId == request.auth.uid &&
+        data.animeId is string &&
+        isValidId(data.animeId) &&
+        data.animeId == animeId &&
+        data.title is string &&
+        data.title.size() >= 1 &&
+        data.title.size() <= 200 &&
+        data.coverImage is string &&
+        data.coverImage.size() >= 1 &&
+        data.coverImage.size() <= 500 &&
+        data.episodeNumber is number &&
+        data.episodeNumber >= 1 &&
+        data.episodeNumber <= 5000 &&
+        data.episodeTitle is string &&
+        data.episodeTitle.size() >= 1 &&
+        data.episodeTitle.size() <= 200 &&
+        data.progressSeconds is number &&
+        data.progressSeconds >= 0 &&
+        data.progressSeconds <= 36000 &&
+        data.durationSeconds is number &&
+        data.durationSeconds >= 1 &&
+        data.durationSeconds <= 36000 &&
+        data.updatedAt == request.time;
+    }
+
+    function isValidCustomStream(data, userId, animeId) {
+      return data.keys().hasAll(['userId', 'animeId', 'streamUrl', 'updatedAt']) &&
+        data.keys().hasOnly(['userId', 'animeId', 'streamUrl', 'updatedAt']) &&
+        data.userId is string &&
+        isValidId(data.userId) &&
+        data.userId == userId &&
+        data.userId == request.auth.uid &&
+        data.animeId is string &&
+        isValidId(data.animeId) &&
+        data.animeId == animeId &&
+        data.streamUrl is string &&
+        data.streamUrl.size() >= 9 &&
+        data.streamUrl.size() <= 500 &&
+        data.streamUrl.matches('^https://.*$') &&
+        data.updatedAt == request.time;
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+      allow create: if isVerifiedUser() && isOwner(userId) && isValidId(userId) &&
+        isValidUserProfile(incoming(), userId);
+      allow update: if isVerifiedUser() && isOwner(userId) && isValidId(userId) &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().uid == existing().uid &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoURL', 'preferredLanguage', 'updatedAt']);
+      allow delete: if false;
+
+      match /watchlist/{animeId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(animeId);
+        allow list: if isOwner(userId) && isValidId(userId) && existing().userId == request.auth.uid;
+        allow create: if isVerifiedUser() && isOwner(userId) && isValidId(userId) && isValidId(animeId) &&
+          isValidWatchlistItem(incoming(), userId, animeId) &&
+          incoming().addedAt == request.time;
+        allow update: if isVerifiedUser() && isOwner(userId) && isValidId(userId) && isValidId(animeId) &&
+          isValidWatchlistItem(incoming(), userId, animeId) &&
+          incoming().userId == existing().userId &&
+          incoming().animeId == existing().animeId &&
+          incoming().addedAt == existing().addedAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'title', 'coverImage', 'genre', 'totalEpisodes', 'updatedAt']);
+        allow delete: if isVerifiedUser() && isOwner(userId) && isValidId(userId) && isValidId(animeId);
+      }
+
+      match /history/{animeId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(animeId);
+        allow list: if isOwner(userId) && isValidId(userId) && existing().userId == request.auth.uid;
+        allow create: if isVerifiedUser() && isOwner(userId) && isValidId(userId) && isValidId(animeId) &&
+          isValidWatchHistoryItem(incoming(), userId, animeId);
+        allow update: if isVerifiedUser() && isOwner(userId) && isValidId(userId) && isValidId(animeId) &&
+          isValidWatchHistoryItem(incoming(), userId, animeId) &&
+          incoming().userId == existing().userId &&
+          incoming().animeId == existing().animeId &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'title', 'coverImage', 'episodeNumber', 'episodeTitle', 'progressSeconds', 'durationSeconds', 'updatedAt'
+          ]);
+        allow delete: if isVerifiedUser() && isOwner(userId) && isValidId(userId) && isValidId(animeId);
+      }
+
+      match /customStreams/{animeId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(animeId);
+        allow list: if isOwner(userId) && isValidId(userId) && existing().userId == request.auth.uid;
+        allow create: if isVerifiedUser() && isOwner(userId) && isValidId(userId) && isValidId(animeId) &&
+          isValidCustomStream(incoming(), userId, animeId);
+        allow update: if isVerifiedUser() && isOwner(userId) && isValidId(userId) && isValidId(animeId) &&
+          isValidCustomStream(incoming(), userId, animeId) &&
+          incoming().userId == existing().userId &&
+          incoming().animeId == existing().animeId &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['streamUrl', 'updatedAt']);
+        allow delete: if isVerifiedUser() && isOwner(userId) && isValidId(userId) && isValidId(animeId);
+      }
+    }
+  }
+}

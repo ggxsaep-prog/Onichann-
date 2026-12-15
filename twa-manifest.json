@@ -1,0 +1,44 @@
+{
+  "packageId": "com.onichann.anime",
+  "host": "ais-pre-3m2vhd5umjonwc4a33lwtd-1039453369613.europe-west2.run.app",
+  "name": "Onichann",
+  "launcherName": "Onichann",
+  "display": "standalone",
+  "themeColor": "#09090B",
+  "navigationColor": "#09090B",
+  "backgroundColor": "#09090B",
+  "enableNotifications": true,
+  "startUrl": "/",
+  "iconUrl": "https://ais-pre-3m2vhd5umjonwc4a33lwtd-1039453369613.europe-west2.run.app/pwa-512x512.png",
+  "maskableIconUrl": "https://ais-pre-3m2vhd5umjonwc4a33lwtd-1039453369613.europe-west2.run.app/pwa-maskable-512x512.png",
+  "monochromeIconUrl": "https://ais-pre-3m2vhd5umjonwc4a33lwtd-1039453369613.europe-west2.run.app/pwa-192x192.png",
+  "appVersionName": "1.0.0",
+  "appVersionCode": 1,
+  "shortcuts": [
+    {
+      "name": "Keşfet",
+      "shortName": "Keşfet",
+      "url": "/?tab=discover",
+      "chosenIconUrl": "https://ais-pre-3m2vhd5umjonwc4a33lwtd-1039453369613.europe-west2.run.app/pwa-192x192.png"
+    },
+    {
+      "name": "Listem",
+      "shortName": "Listem",
+      "url": "/?tab=library",
+      "chosenIconUrl": "https://ais-pre-3m2vhd5umjonwc4a33lwtd-1039453369613.europe-west2.run.app/pwa-192x192.png"
+    }
+  ],
+  "generatorApp": "bubblewrap-cli",
+  "webManifestUrl": "https://ais-pre-3m2vhd5umjonwc4a33lwtd-1039453369613.europe-west2.run.app/manifest.webmanifest",
+  "fallbackType": "customtabs",
+  "features": {
+    "locationDelegation": {
+      "enabled": false
+    },
+    "playBilling": {
+      "enabled": false
+    }
+  },
+  "orientation": "default",
+  "minSdkVersion": 23
+}

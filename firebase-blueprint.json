@@ -1,0 +1,228 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user preferences and display metadata for Onichann.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the user."
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Public display name."
+        },
+        "photoURL": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Optional avatar URL."
+        },
+        "preferredLanguage": {
+          "type": "string",
+          "enum": ["tr", "en"],
+          "description": "Preferred UI and subtitle language."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last profile update."
+        }
+      },
+      "required": ["uid", "displayName", "preferredLanguage", "updatedAt"]
+    },
+    "WatchlistItem": {
+      "title": "WatchlistItem",
+      "description": "An anime saved to the user's personal watchlist.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Owner Firebase Auth UID."
+        },
+        "animeId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Unique anime identifier."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Anime display title."
+        },
+        "coverImage": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500,
+          "description": "Poster image path or HTTPS URL."
+        },
+        "genre": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "description": "Primary anime genre."
+        },
+        "totalEpisodes": {
+          "type": "number",
+          "description": "Total episode count."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["watching", "planned", "completed"],
+          "description": "Watchlist tracking status."
+        },
+        "addedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Immutable server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last status update."
+        }
+      },
+      "required": [
+        "userId",
+        "animeId",
+        "title",
+        "coverImage",
+        "genre",
+        "totalEpisodes",
+        "status",
+        "addedAt",
+        "updatedAt"
+      ]
+    },
+    "WatchHistoryItem": {
+      "title": "WatchHistoryItem",
+      "description": "Most recent episode and playback position for an anime.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Owner Firebase Auth UID."
+        },
+        "animeId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Unique anime identifier."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Anime display title."
+        },
+        "coverImage": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500,
+          "description": "Poster image path or HTTPS URL."
+        },
+        "episodeNumber": {
+          "type": "number",
+          "description": "Episode number watched."
+        },
+        "episodeTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Title of the watched episode."
+        },
+        "progressSeconds": {
+          "type": "number",
+          "description": "Current playback position in seconds."
+        },
+        "durationSeconds": {
+          "type": "number",
+          "description": "Total episode duration in seconds."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of playback update."
+        }
+      },
+      "required": [
+        "userId",
+        "animeId",
+        "title",
+        "coverImage",
+        "episodeNumber",
+        "episodeTitle",
+        "progressSeconds",
+        "durationSeconds",
+        "updatedAt"
+      ]
+    },
+    "CustomStream": {
+      "title": "CustomStream",
+      "description": "User-supplied HTTPS MP4/WebM/HLS stream source for an anime.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Owner Firebase Auth UID."
+        },
+        "animeId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Unique anime identifier."
+        },
+        "streamUrl": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500,
+          "pattern": "^https://.*$",
+          "description": "Direct HTTPS stream URL."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update."
+        }
+      },
+      "required": ["userId", "animeId", "streamUrl", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Owner-only user profile and language settings."
+    },
+    "/users/{userId}/watchlist/{animeId}": {
+      "schema": { "$ref": "#/entities/WatchlistItem" },
+      "description": "User's saved anime watchlist entries."
+    },
+    "/users/{userId}/history/{animeId}": {
+      "schema": { "$ref": "#/entities/WatchHistoryItem" },
+      "description": "User's episode playback progress and watch history."
+    },
+    "/users/{userId}/customStreams/{animeId}": {
+      "schema": { "$ref": "#/entities/CustomStream" },
+      "description": "User's custom HTTPS stream bindings per anime."
+    }
+  }
+}
